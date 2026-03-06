@@ -11,21 +11,29 @@ struct Index {
   @State currentIndex: number = 0
   @Provide('isConnected') isConnected: boolean = false
 
+  private readonly TAB_ICONS: string[] = ['🎮', '📊', '🤖', '⚙️']
+
   @Builder
   TabItem(title: string, index: number) {
     Column() {
-      Row()
-        .width(6)
-        .height(6)
-        .borderRadius(3)
-        .backgroundColor(this.currentIndex === index ? AppColors.ACCENT_BLUE : 'transparent')
-        .margin({ bottom: 4 })
+      Text(this.TAB_ICONS[index])
+        .fontSize(this.currentIndex === index ? 22 : 18)
+        .margin({ bottom: 2 })
       Text(title)
-        .fontSize(13)
+        .fontSize(11)
         .fontWeight(this.currentIndex === index ? FontWeight.Bold : FontWeight.Normal)
         .fontColor(this.currentIndex === index ? AppColors.ACCENT_BLUE : '#5A6987')
+      if (this.currentIndex === index) {
+        Row()
+          .width(20)
+          .height(2)
+          .borderRadius(1)
+          .backgroundColor(AppColors.ACCENT_BLUE)
+          .margin({ top: 3 })
+      }
     }
     .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
     .width('100%')
     .height('100%')
   }

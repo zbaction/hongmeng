@@ -20,6 +20,8 @@ export class CommandCode {
   static readonly MODE: number = 0x03
   static readonly QUERY_SENSOR: number = 0x04
   static readonly SENSOR_REPLY: number = 0x84
+  static readonly LINE_SPEED: number = 0x05   // 巡线速度参数
+  static readonly OBSTACLE_DIST: number = 0x06 // 避障距离阈值
 }
 
 // 方向

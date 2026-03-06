@@ -9,7 +9,25 @@ export struct ControlPage {
   @State speed: number = 50
   @State directionText: string = '停止'
   @State directionCode: number = 0
+  @State sendHz: number = 0
+  @State latencyMs: number = 0
   private btService: BluetoothService = BluetoothService.getInstance()
+  private statsTimer: number = -1
+
+  aboutToAppear(): void {
+    // 每秒更新一次统计数据
+    this.statsTimer = setInterval(() => {
+      this.sendHz = this.btService.getSendHz()
+      this.latencyMs = this.btService.getLatencyMs()
+    }, 1000)
+  }
+
+  aboutToDisappear(): void {
+    if (this.statsTimer >= 0) {
+      clearInterval(this.statsTimer)
+      this.statsTimer = -1
+    }
+  }
 
   private getDirectionLabel(dir: number): string {
     if (dir === CarDirection.FORWARD) {
@@ -116,6 +134,48 @@ export struct ControlPage {
       .padding(20)
       .borderRadius(16)
       .backgroundColor(AppColors.BG_SECONDARY)
+
+      // 通信统计信息
+      Row() {
+        Column() {
+          Text(`${this.sendHz} Hz`)
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(AppColors.ACCENT_BLUE)
+          Text('发送频率')
+            .fontSize(11)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .margin({ top: 2 })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
+
+        Divider()
+          .vertical(true)
+          .height(32)
+          .color(AppColors.BORDER)
+
+        Column() {
+          Text(this.isConnected && this.latencyMs > 0 ? `${this.latencyMs} ms` : '-- ms')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(
+              this.latencyMs < 100 ? AppColors.ACCENT_GREEN :
+              this.latencyMs < 300 ? AppColors.ACCENT_ORANGE : AppColors.ACCENT_RED
+            )
+          Text('往返延迟')
+            .fontSize(11)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .margin({ top: 2 })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
+      }
+      .width('100%')
+      .padding({ top: 14, bottom: 14 })
+      .borderRadius(12)
+      .backgroundColor(AppColors.BG_SECONDARY)
+      .margin({ top: 12 })
     }
     .width('100%')
     .height('100%')

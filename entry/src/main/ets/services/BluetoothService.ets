@@ -26,6 +26,14 @@ export class BluetoothService {
   private connectedDeviceName: string = ''
   private receiveBuffer: number[] = []
 
+  // 发送统计
+  private sendCount: number = 0
+  private sendWindowStart: number = 0
+  private sendHz: number = 0
+  private lastSendMs: number = 0
+  private lastReceiveMs: number = 0
+  private latencyMs: number = 0
+
   // 回调
   private onDeviceFoundCb: ((device: BluetoothDeviceInfo) => void) | null = null
   private onConnectionChangedCb: ((connected: boolean, deviceName: string) => void) | null = null
@@ -126,6 +134,11 @@ export class BluetoothService {
     this.connectedDeviceId = ''
     this.connectedDeviceName = ''
     this.receiveBuffer = []
+    this.sendCount = 0
+    this.sendHz = 0
+    this.lastSendMs = 0
+    this.lastReceiveMs = 0
+    this.latencyMs = 0
     if (this.onConnectionChangedCb) {
       this.onConnectionChangedCb(false, '')
     }
@@ -177,6 +190,10 @@ export class BluetoothService {
       }
       let result = ProtocolService.parseFrame(frame)
       if (result !== null && result.cmd === CommandCode.SENSOR_REPLY) {
+        this.lastReceiveMs = Date.now()
+        if (this.lastSendMs > 0) {
+          this.latencyMs = this.lastReceiveMs - this.lastSendMs
+        }
         let sensorData = ProtocolService.parseSensorReply(result.data)
         if (sensorData !== null && this.onSensorDataCb) {
           this.onSensorDataCb(sensorData)
@@ -197,10 +214,34 @@ export class BluetoothService {
         view[i] = data[i]
       }
       socket.sppWrite(this.clientSocketId, buffer)
+      this.recordSend()
     } catch (err) {
       let e = err as BusinessError
       console.error(`[BT] send failed: ${e.code} - ${e.message}`)
     }
+  }
+
+  // 记录发送事件，计算频率
+  private recordSend(): void {
+    let now: number = Date.now()
+    this.lastSendMs = now
+    this.sendCount++
+    let elapsed: number = now - this.sendWindowStart
+    if (elapsed >= 1000) {
+      this.sendHz = Math.round(this.sendCount * 1000 / elapsed)
+      this.sendCount = 0
+      this.sendWindowStart = now
+    }
+  }
+
+  // 获取发送频率 (Hz)
+  getSendHz(): number {
+    return this.sendHz
+  }
+
+  // 获取往返延迟 ms（上次收到回复 - 上次发送时间）
+  getLatencyMs(): number {
+    return this.latencyMs
   }
 
   // 发送运动控制命令
@@ -218,6 +259,18 @@ export class BluetoothService {
   // 发送传感器查询
   sendQuerySensor(): void {
     let cmd: Uint8Array = ProtocolService.buildQuerySensorCommand()
+    this.sendCommand(cmd)
+  }
+
+  // 发送巡线速度参数
+  sendLineSpeed(speedPercent: number): void {
+    let cmd: Uint8Array = ProtocolService.buildLineSpeedCommand(speedPercent)
+    this.sendCommand(cmd)
+  }
+
+  // 发送避障距离阈值
+  sendObstacleDist(distCm: number): void {
+    let cmd: Uint8Array = ProtocolService.buildObstacleDistCommand(distCm)
     this.sendCommand(cmd)
   }
 

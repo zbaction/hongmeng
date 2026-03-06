@@ -128,66 +128,70 @@ export struct SmartModePage {
             .width('100%')
             .margin({ bottom: 16 })
 
-          // 巡线速度
-          if (this.currentMode === CarMode.LINE_FOLLOW || this.currentMode === CarMode.MANUAL) {
-            Column() {
-              Row() {
-                Text('巡线速度')
-                  .fontSize(13)
-                  .fontColor(AppColors.TEXT_PRIMARY)
-                Blank()
-                Text(`${Math.round(this.lineFollowSpeed)}%`)
-                  .fontSize(13)
-                  .fontColor(AppColors.ACCENT_GREEN)
-              }
-              .width('100%')
-
-              Slider({
-                value: this.lineFollowSpeed,
-                min: 10,
-                max: 80,
-                step: 5,
-                style: SliderStyle.InSet
-              })
-                .width('100%')
-                .selectedColor(AppColors.ACCENT_GREEN)
-                .trackColor(AppColors.BORDER)
-                .onChange((value: number) => {
-                  this.lineFollowSpeed = value
-                })
+          // 巡线速度（所有模式下均可预设，切换到巡线模式时生效）
+          Column() {
+            Row() {
+              Text('巡线速度')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_PRIMARY)
+              Blank()
+              Text(`${Math.round(this.lineFollowSpeed)}%`)
+                .fontSize(13)
+                .fontColor(AppColors.ACCENT_GREEN)
             }
-            .margin({ bottom: 16 })
+            .width('100%')
+
+            Slider({
+              value: this.lineFollowSpeed,
+              min: 10,
+              max: 80,
+              step: 5,
+              style: SliderStyle.InSet
+            })
+              .width('100%')
+              .selectedColor(AppColors.ACCENT_GREEN)
+              .trackColor(AppColors.BORDER)
+              .onChange((value: number) => {
+                this.lineFollowSpeed = value
+                if (this.isConnected) {
+                  this.btService.sendLineSpeed(value)
+                }
+              })
           }
+          .margin({ bottom: 16 })
+          .opacity(this.currentMode === CarMode.LINE_FOLLOW ? 1.0 : 0.5)
 
           // 避障距离阈值
-          if (this.currentMode === CarMode.OBSTACLE_AVOID || this.currentMode === CarMode.MANUAL) {
-            Column() {
-              Row() {
-                Text('避障距离阈值')
-                  .fontSize(13)
-                  .fontColor(AppColors.TEXT_PRIMARY)
-                Blank()
-                Text(`${Math.round(this.obstacleDistance)} cm`)
-                  .fontSize(13)
-                  .fontColor(AppColors.ACCENT_ORANGE)
-              }
-              .width('100%')
-
-              Slider({
-                value: this.obstacleDistance,
-                min: 10,
-                max: 100,
-                step: 5,
-                style: SliderStyle.InSet
-              })
-                .width('100%')
-                .selectedColor(AppColors.ACCENT_ORANGE)
-                .trackColor(AppColors.BORDER)
-                .onChange((value: number) => {
-                  this.obstacleDistance = value
-                })
+          Column() {
+            Row() {
+              Text('避障距离阈值')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_PRIMARY)
+              Blank()
+              Text(`${Math.round(this.obstacleDistance)} cm`)
+                .fontSize(13)
+                .fontColor(AppColors.ACCENT_ORANGE)
             }
+            .width('100%')
+
+            Slider({
+              value: this.obstacleDistance,
+              min: 10,
+              max: 100,
+              step: 5,
+              style: SliderStyle.InSet
+            })
+              .width('100%')
+              .selectedColor(AppColors.ACCENT_ORANGE)
+              .trackColor(AppColors.BORDER)
+              .onChange((value: number) => {
+                this.obstacleDistance = value
+                if (this.isConnected) {
+                  this.btService.sendObstacleDist(value)
+                }
+              })
           }
+          .opacity(this.currentMode === CarMode.OBSTACLE_AVOID ? 1.0 : 0.5)
         }
         .width('100%')
         .padding(16)

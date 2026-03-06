@@ -10,11 +10,13 @@ export struct SensorPage {
   @State infraredRight: boolean = false
   @State batteryLevel: number = 0
   @State lastUpdateTime: string = '--:--:--'
+  @State isAutoRefresh: boolean = false
   private btService: BluetoothService = BluetoothService.getInstance()
   private refreshTimer: number = -1
+  private watchTimer: number = -1
+  private lastConnected: boolean = false
 
   aboutToAppear(): void {
-    // 注册传感器数据回调
     this.btService.onSensorData((data: SensorData) => {
       this.ultrasonicDistance = data.ultrasonicDistance
       this.infraredLeft = data.infraredLeft
@@ -22,24 +24,43 @@ export struct SensorPage {
       this.batteryLevel = data.batteryLevel
       this.lastUpdateTime = data.lastUpdate
     })
+    // 监听连接状态变化，连接后自动启动刷新
+    this.watchTimer = setInterval(() => {
+      if (this.isConnected && !this.lastConnected) {
+        this.startAutoRefresh()
+      } else if (!this.isConnected && this.lastConnected) {
+        this.stopAutoRefresh()
+      }
+      this.lastConnected = this.isConnected
+    }, 500)
   }
 
   aboutToDisappear(): void {
-    if (this.refreshTimer >= 0) {
-      clearInterval(this.refreshTimer)
+    this.stopAutoRefresh()
+    if (this.watchTimer >= 0) {
+      clearInterval(this.watchTimer)
+      this.watchTimer = -1
     }
   }
 
-  // 启动自动刷新（每秒查询传感器）
   private startAutoRefresh(): void {
     if (this.refreshTimer >= 0) {
       clearInterval(this.refreshTimer)
     }
+    this.isAutoRefresh = true
     this.refreshTimer = setInterval(() => {
       if (this.isConnected) {
         this.btService.sendQuerySensor()
       }
     }, 1000)
+  }
+
+  private stopAutoRefresh(): void {
+    if (this.refreshTimer >= 0) {
+      clearInterval(this.refreshTimer)
+      this.refreshTimer = -1
+    }
+    this.isAutoRefresh = false
   }
 
   private getBatteryColor(): string {
@@ -220,10 +241,21 @@ export struct SensorPage {
 
         // 刷新控制
         Row() {
-          Text(`上次更新: ${this.lastUpdateTime}`)
-            .fontSize(11)
-            .fontColor(AppColors.TEXT_SECONDARY)
+          Column() {
+            Text(`上次更新: ${this.lastUpdateTime}`)
+              .fontSize(11)
+              .fontColor(AppColors.TEXT_SECONDARY)
+            if (this.isAutoRefresh) {
+              Text('自动刷新中…')
+                .fontSize(10)
+                .fontColor(AppColors.ACCENT_GREEN)
+                .margin({ top: 2 })
+            }
+          }
+          .alignItems(HorizontalAlign.Start)
+
           Blank()
+
           Button('手动刷新')
             .height(32)
             .fontSize(12)
@@ -235,17 +267,22 @@ export struct SensorPage {
             .onClick(() => {
               this.btService.sendQuerySensor()
             })
-          Button('自动刷新')
+
+          Button(this.isAutoRefresh ? '停止自动' : '自动刷新')
             .height(32)
             .fontSize(12)
-            .fontColor(AppColors.ACCENT_BLUE)
+            .fontColor(this.isAutoRefresh ? AppColors.ACCENT_ORANGE : AppColors.ACCENT_BLUE)
             .backgroundColor(AppColors.BG_CARD)
             .borderRadius(8)
             .type(ButtonType.Normal)
             .margin({ left: 8 })
             .enabled(this.isConnected)
             .onClick(() => {
-              this.startAutoRefresh()
+              if (this.isAutoRefresh) {
+                this.stopAutoRefresh()
+              } else {
+                this.startAutoRefresh()
+              }
             })
         }
         .width('100%')

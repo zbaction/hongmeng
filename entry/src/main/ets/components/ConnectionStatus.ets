@@ -5,14 +5,24 @@ import { AppColors } from '../common/Constants'
 export struct ConnectionStatus {
   @Prop isConnected: boolean = false
   @State glowOpacity: number = 0.4
+  private breathingTimer: number = -1
 
-  // 呼吸灯动画
   aboutToAppear(): void {
     this.startBreathing()
   }
 
+  aboutToDisappear(): void {
+    if (this.breathingTimer >= 0) {
+      clearInterval(this.breathingTimer)
+      this.breathingTimer = -1
+    }
+  }
+
   private startBreathing(): void {
-    setInterval(() => {
+    if (this.breathingTimer >= 0) {
+      clearInterval(this.breathingTimer)
+    }
+    this.breathingTimer = setInterval(() => {
       this.getUIContext()?.animateTo({ duration: 1000, curve: Curve.EaseInOut }, () => {
         this.glowOpacity = this.glowOpacity > 0.6 ? 0.3 : 0.8
       })

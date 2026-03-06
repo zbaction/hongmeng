@@ -80,6 +80,16 @@ export class ProtocolService {
     return ProtocolService.buildFrame(CommandCode.QUERY_SENSOR, [])
   }
 
+  // 巡线速度参数下发 (0x05)
+  static buildLineSpeedCommand(speedPercent: number): Uint8Array {
+    return ProtocolService.buildFrame(CommandCode.LINE_SPEED, [Math.round(speedPercent)])
+  }
+
+  // 避障距离阈值下发 (0x06)
+  static buildObstacleDistCommand(distCm: number): Uint8Array {
+    return ProtocolService.buildFrame(CommandCode.OBSTACLE_DIST, [Math.round(distCm)])
+  }
+
   // 解析传感器回复: [超声波H, 超声波L, 红外L, 红外R, 电量]
   static parseSensorReply(data: number[]): SensorData | null {
     if (data.length < 5) {
